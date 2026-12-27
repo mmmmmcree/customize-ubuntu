@@ -89,4 +89,7 @@ fi
 log "Applying hidetopbar top-edge hover patch..."
 python3 "${SCRIPT_DIR}/patch-hidetopbar.py"
 
+log "Applying magnific-launcher smooth-wave patch..."
+python3 "${SCRIPT_DIR}/patch-magnific-launcher.py"
+
 log "All extensions installed successfully."

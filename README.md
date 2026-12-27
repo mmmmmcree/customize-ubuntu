@@ -6,7 +6,7 @@
 
 | 需求 | 实现方案 |
 | :--- | :--- |
-| **MyDock（底部悬浮、常态隐藏、柔和放大）** | Ubuntu 26.04 原生 `ubuntu-dock@ubuntu.com`（`dock-position='BOTTOM'`、`extend-height=false`、`dock-fixed=false`、`autohide=true`、`intellihide=false`、`show-mounts=false` 隐藏外接盘、`click-action='focus-minimize-or-previews'`、`middle-click-action='launch'`、`scroll-action='cycle-windows'`）+ `kiwi@kemma` 原生 Dock 毛玻璃/下载栈/最小化缩略图 + `magnific-launcher@gilsonf`（温和缩放波浪 `zoom-pixels=10`、`neighbour-step=0.10`，中心缩放零抖动） |
+| **MyDock（底部悬浮、常态隐藏、柔和放大）** | Ubuntu 26.04 原生 `ubuntu-dock@ubuntu.com`（`dock-position='BOTTOM'`、`extend-height=false`、`dock-fixed=false`、`autohide=true`、`intellihide=false`、`show-mounts=false` 隐藏外接盘、`click-action='focus-minimize-or-previews'`、`middle-click-action='launch'`、`scroll-action='cycle-windows'`）+ `kiwi@kemma` 原生 Dock 毛玻璃/下载栈/最小化缩略图 + `magnific-launcher@gilsonf`（配合 `scripts/patch-magnific-launcher.py` 连续 Hann 波浪缩放补丁，`zoom-pixels=8`，未缩放坐标采样 + `cursorTracker` 追踪，消除抖动与突变） |
 | **MyFinder（顶栏、常态隐藏、可靠触顶显示）** | `hidetopbar@mathieu.bidon.ca` v129（`enable-intellihide=false`、`mouse-sensitive=true`、`pressure-threshold=0`）+ `scripts/patch-hidetopbar.py` 顶边悬停补丁（解决 `dflink` 绝对坐标与轻触无法稳定触发 `Meta.Barrier` 的问题）+ `kiwi@kemma`（窗口标题/图标、右侧时钟、电池百分比；`show-window-controls=false` 保留窗口左上角红黄绿按钮）+ `kiwimenu@kemma`（左上角 Apple 图标快捷菜单） |
 | **毛玻璃质感** | `blur-my-shell@aunetx`（顶栏、概览、弹窗/快捷设置/日历/OSD；与 `hidetopbar` 原生兼容，关闭 `dash-to-dock` 模糊避免与 `kiwi` 重复模糊） |
 | **桌面无图标** | 禁用 `ding@rastersoft.com` |
@@ -31,6 +31,7 @@ customize-ubuntu/
     ├── install-icons.sh         # 安装 MacTahoe（或 WhiteSur）图标主题
     ├── install-extensions.sh    # 安装扩展（优先复用 cache/，传 --force-download 强制重下）并应用补丁
     ├── patch-hidetopbar.py      # 幂等补丁：监听光标位置使顶栏在绝对坐标/轻触下稳定出现
+    ├── patch-magnific-launcher.py # 幂等补丁：连续 Hann 波浪 + 未缩放坐标追踪，消除 Dock 抖动与突变
     ├── apply-dconf.sh           # 加载 dconf、清理旧扩展并启用/禁用扩展
     └── verify.sh                # 校验安装、补丁语法、schema、GTK CSS、Dock/Finder 与 JS ERROR 日志
 ```
