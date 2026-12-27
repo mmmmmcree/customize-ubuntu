@@ -86,6 +86,9 @@ if (( failed != 0 )); then
   exit 1
 fi
 
+log "Applying dash-to-dock fullscreen stability patch..."
+python3 "${SCRIPT_DIR}/patch-dash-to-dock.py"
+
 log "Applying hidetopbar top-edge hover patch..."
 python3 "${SCRIPT_DIR}/patch-hidetopbar.py"
 

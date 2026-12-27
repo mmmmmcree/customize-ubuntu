@@ -1,12 +1,13 @@
 # GNOME Shell 50 macOS-style user extensions
-# (MyDock uses Ubuntu 26.04's native ubuntu-dock@ubuntu.com + Kiwi Dock enhancements & glass hover highlight)
-# 1. MyFinder top bar: active window title/icon, right-side clock, Dock styling/blur/downloads/minimized thumbnails
+# 1. MyDock: upstream Dash to Dock v111 (patched for Finder-consistent fullscreen autohide)
+dash-to-dock@micxgx.gmail.com
+# 2. MyFinder top bar: active window title/icon, right-side clock, Dock styling/blur/downloads/minimized thumbnails/hover highlight
 kiwi@kemma
-# 2. MyFinder top-left Apple-style quick menu
+# 3. MyFinder top-left Ubuntu quick menu
 kiwimenu@kemma
-# 3. Frosted glass blur for panel, overview, popups, quick settings, calendar & OSD
+# 4. Frosted glass blur for panel, overview, popups, quick settings, calendar & OSD
 blur-my-shell@aunetx
-# 4. Alt+Space centered macOS Spotlight search
+# 5. Alt+Space centered macOS Spotlight search
 spotlight@nin
-# 5. Always-autohide top bar (Finder), reveal reliably on top-edge hover
+# 6. Always-autohide top bar (Finder), reveal reliably on top-edge hover
 hidetopbar@mathieu.bidon.ca

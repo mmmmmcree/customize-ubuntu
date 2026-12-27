@@ -6,8 +6,8 @@
 
 | 需求 | 实现方案 |
 | :--- | :--- |
-| **MyDock（底部悬浮、常态隐藏、悬停高光）** | Ubuntu 26.04 原生 `ubuntu-dock@ubuntu.com`（`dock-position='BOTTOM'`、`extend-height=false`、`dock-fixed=false`、`autohide=true`、`intellihide=false`、`show-mounts=false` 隐藏外接盘、`click-action='focus-minimize-or-previews'`、`middle-click-action='launch'`、`scroll-action='cycle-windows'`）+ `kiwi@kemma` 原生 Dock 毛玻璃/下载栈/最小化缩略图 + `scripts/patch-kiwi-dock-hover.py` 圆角玻璃悬停高光（静止无缩放、零抖动） |
-| **MyFinder（顶栏、常态隐藏、可靠触顶显示）** | `hidetopbar@mathieu.bidon.ca` v129（`enable-intellihide=false`、`mouse-sensitive=true`、`pressure-threshold=0`）+ `scripts/patch-hidetopbar.py` 顶边悬停补丁（解决 `dflink` 绝对坐标与轻触无法稳定触发 `Meta.Barrier` 的问题）+ `kiwi@kemma`（窗口标题/图标、右侧时钟、电池百分比；`show-window-controls=false` 保留窗口左上角红黄绿按钮）+ `kiwimenu@kemma`（左上角 Apple 图标快捷菜单） |
+| **MyDock（底部悬浮、常态隐藏、悬停高光）** | 上游 `dash-to-dock@micxgx.gmail.com` v111（禁用系统 `ubuntu-dock@ubuntu.com`）+ `scripts/patch-dash-to-dock.py` 全屏稳定补丁（与 `hidetopbar` 一致的 `disable_unredirect` / 隐藏态 `hide()` / 4px 底边 `State.HIDDEN` 触发，`show-delay=0.12`、`show-dock-urgent-notify=false`、`show-mounts=false`）+ `kiwi@kemma` 原生 Dock 毛玻璃/下载栈/最小化缩略图 + `scripts/patch-kiwi-dock-hover.py` 圆角玻璃悬停高光（静止无缩放、零抖动） |
+| **MyFinder（顶栏、常态隐藏、可靠触顶显示）** | `hidetopbar@mathieu.bidon.ca` v129（`enable-intellihide=false`、`mouse-sensitive=true`、`pressure-threshold=0`）+ `scripts/patch-hidetopbar.py` 顶边悬停补丁（解决 `dflink` 绝对坐标与轻触无法稳定触发 `Meta.Barrier` 的问题）+ `kiwi@kemma`（窗口标题/图标、右侧时钟、电池百分比；`show-window-controls=false`、`move-window-to-new-workspace=false` 避免全屏窗口被搬迁）+ `kiwimenu@kemma`（左上角 Ubuntu 图标快捷菜单） |
 | **毛玻璃质感** | `blur-my-shell@aunetx`（顶栏、概览、弹窗/快捷设置/日历/OSD；与 `hidetopbar` 原生兼容，关闭 `dash-to-dock` 模糊避免与 `kiwi` 重复模糊） |
 | **桌面无图标** | 禁用 `ding@rastersoft.com` |
 | **Alt + 空格 聚焦搜索** | `spotlight@nin` 绑定 `['<Alt>space']`，同时清空冲突的 `activate-window-menu` |
@@ -24,12 +24,13 @@ customize-ubuntu/
 ├── backup.sh                    # 导出当前 dconf/扩展快照到 backups/<timestamp>/
 ├── restore.sh                   # 从指定备份目录或恢复默认 Ubuntu 设置
 ├── config/
-│   ├── extensions.txt           # GNOME Shell 50 用户级扩展 UUID 清单（5 个）
-│   └── dconf/                   # ubuntu-dock、hidetopbar 及各扩展与桌面的声明式配置
+│   ├── extensions.txt           # GNOME Shell 50 用户级扩展 UUID 清单（6 个）
+│   └── dconf/                   # dash-to-dock、hidetopbar 及各扩展与桌面的声明式配置
 └── scripts/
     ├── lib.sh                   # D-Bus、本地代理探测与公共函数
     ├── install-icons.sh         # 安装 MacTahoe（或 WhiteSur）图标主题
     ├── install-extensions.sh    # 安装扩展（优先复用 cache/，传 --force-download 强制重下）并应用补丁
+    ├── patch-dash-to-dock.py    # 幂等补丁：全屏时与 Finder 一致地管理 unredirect 与隐藏态
     ├── patch-hidetopbar.py      # 幂等补丁：监听光标位置使顶栏在绝对坐标/轻触下稳定出现
     ├── patch-kiwi-dock-hover.py # 幂等补丁：为 Dock 图标添加圆角毛玻璃悬停高光（静止零抖动）
     ├── apply-dconf.sh           # 加载 dconf、清理旧扩展并启用/禁用扩展

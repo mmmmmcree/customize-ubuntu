@@ -50,18 +50,14 @@ if [[ ! -f "${HOME}/.local/share/icons/MacTahoe/index.theme" && -f "${HOME}/.loc
   gsettings set org.gnome.desktop.interface icon-theme 'WhiteSur'
 fi
 
-# Best-effort live disable of desktop icons & live enable of native ubuntu-dock
-if gnome-extensions disable ding@rastersoft.com >/dev/null 2>&1; then
-  log "Disabled ding@rastersoft.com"
-else
-  warn "Could not disable ding@rastersoft.com live (already disabled or will apply on next login)."
-fi
-
-if gnome-extensions enable ubuntu-dock@ubuntu.com >/dev/null 2>&1; then
-  log "Enabled ubuntu-dock@ubuntu.com"
-else
-  warn "Could not enable ubuntu-dock@ubuntu.com live (pre-enabled in dconf)."
-fi
+# Best-effort live disable of desktop icons & stock ubuntu-dock (replaced by patched dash-to-dock)
+for default_ext in ding@rastersoft.com ubuntu-dock@ubuntu.com; do
+  if gnome-extensions disable "${default_ext}" >/dev/null 2>&1; then
+    log "Disabled ${default_ext}"
+  else
+    warn "Could not disable ${default_ext} live (already disabled or will apply on next login)."
+  fi
+done
 
 # Enable user extensions if already registered with GNOME Shell; otherwise notify about Wayland re-login
 registered="$(gnome-extensions list 2>/dev/null || true)"

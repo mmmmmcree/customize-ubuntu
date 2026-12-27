@@ -76,6 +76,23 @@ else
   fail "kiwi dock hover highlight patch missing in ${kiwi_css}"
 fi
 
+log "1e. Checking dash-to-dock fullscreen stability patch..."
+dtd_js="${EXT_DIR}/dash-to-dock@micxgx.gmail.com/docking.js"
+if [[ -f "${dtd_js}" ]] && grep -q "customize-ubuntu: fullscreen-stability" "${dtd_js}"; then
+  ok "dash-to-dock fullscreen-stability patch marker present"
+  if command -v node >/dev/null 2>&1; then
+    if node --input-type=module --check < "${dtd_js}" >/dev/null 2>&1; then
+      ok "dash-to-dock docking.js syntax valid"
+    else
+      fail "dash-to-dock docking.js syntax check failed"
+    fi
+  else
+    info "node not installed; skipped JS syntax check"
+  fi
+else
+  fail "dash-to-dock fullscreen-stability patch missing in ${dtd_js}"
+fi
+
 log "2. Checking icon theme..."
 cur_icon="$(gsettings get org.gnome.desktop.interface icon-theme)"
 if [[ "${cur_icon}" == "'MacTahoe'" && -f "${HOME}/.local/share/icons/MacTahoe/index.theme" ]]; then
@@ -131,9 +148,13 @@ for pair in \
   "/org/gnome/shell/extensions/dash-to-dock/autohide:true" \
   "/org/gnome/shell/extensions/dash-to-dock/intellihide:false" \
   "/org/gnome/shell/extensions/dash-to-dock/show-mounts:false" \
+  "/org/gnome/shell/extensions/dash-to-dock/show-dock-urgent-notify:false" \
+  "/org/gnome/shell/extensions/dash-to-dock/dance-urgent-applications:false" \
   "/org/gnome/shell/extensions/dash-to-dock/click-action:'focus-minimize-or-previews'" \
   "/org/gnome/shell/extensions/dash-to-dock/middle-click-action:'launch'" \
   "/org/gnome/shell/extensions/dash-to-dock/scroll-action:'cycle-windows'" \
+  "/org/gnome/shell/extensions/kiwi/move-window-to-new-workspace:false" \
+  "/org/gnome/shell/extensions/kiwimenu/icon:8" \
   "/org/gnome/shell/extensions/hidetopbar/enable-intellihide:false" \
   "/org/gnome/shell/extensions/hidetopbar/mouse-sensitive:true" \
   "/org/gnome/shell/extensions/hidetopbar/pressure-threshold:0"; do
@@ -147,19 +168,23 @@ for pair in \
   fi
 done
 
+sd="$(dconf read /org/gnome/shell/extensions/dash-to-dock/show-delay || true)"
+if [[ "${sd}" == 0.12* ]]; then
+  ok "/org/gnome/shell/extensions/dash-to-dock/show-delay = ${sd}"
+else
+  fail "/org/gnome/shell/extensions/dash-to-dock/show-delay expected 0.12*, got ${sd:-<unset>}"
+fi
+
 log "5. Checking enabled / disabled extensions in dconf..."
 disabled_list="$(dconf read /org/gnome/shell/disabled-extensions || true)"
 enabled_list="$(dconf read /org/gnome/shell/enabled-extensions || true)"
-if [[ "${disabled_list}" == *"'ding@rastersoft.com'"* ]]; then
-  ok "ding@rastersoft.com is in disabled-extensions"
-else
-  fail "ding@rastersoft.com missing from disabled-extensions (${disabled_list})"
-fi
-if [[ "${enabled_list}" == *"'ubuntu-dock@ubuntu.com'"* ]]; then
-  ok "ubuntu-dock@ubuntu.com is in enabled-extensions"
-else
-  fail "ubuntu-dock@ubuntu.com missing from enabled-extensions (${enabled_list})"
-fi
+for ext in ding@rastersoft.com ubuntu-dock@ubuntu.com; do
+  if [[ "${disabled_list}" == *"'${ext}'"* ]]; then
+    ok "${ext} is in disabled-extensions"
+  else
+    fail "${ext} missing from disabled-extensions (${disabled_list})"
+  fi
+done
 while IFS= read -r uuid; do
   if [[ "${enabled_list}" == *"'${uuid}'"* ]]; then
     ok "${uuid} is in enabled-extensions"
@@ -177,12 +202,6 @@ info "picture-uri-dark=${pic_dark}"
 log "7. Checking live GNOME Shell registration & status..."
 registered="$(gnome-extensions list 2>/dev/null || true)"
 active="$(gnome-extensions list --enabled 2>/dev/null || true)"
-if printf '%s\n' "${active}" | grep -Fxq "ubuntu-dock@ubuntu.com"; then
-  ok "ubuntu-dock@ubuntu.com is active in running GNOME Shell"
-else
-  fail "ubuntu-dock@ubuntu.com is NOT active in running GNOME Shell"
-fi
-
 pending=0
 while IFS= read -r uuid; do
   if printf '%s\n' "${registered}" | grep -Fxq "${uuid}"; then
