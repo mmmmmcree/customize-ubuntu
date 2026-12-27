@@ -1,0 +1,5 @@
+cache/
+backups/
+*.zip
+*.tmp
+.DS_Store

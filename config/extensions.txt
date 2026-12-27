@@ -1,0 +1,13 @@
+# GNOME Shell 50 macOS-style desktop extensions
+# 1. MyDock: animated floating dock with magnification & blu
+dash2dock-lite@icedman.github.com
+# 2. MyFinder top bar: active window title/icon, right-side clock, traffic-light controls
+kiwi@kemma
+# 3. MyFinder top-left Apple-style quick menu
+kiwimenu@kemma
+# 4. Frosted glass blur for panel, overview, popups, quick settings, calendar & OSD
+blur-my-shell@aunetx
+# 5. Alt+Space centered macOS Spotlight search
+spotlight@nin
+# 6. macOS genie minimize animation
+compiz-alike-magic-lamp-effect@hermes83.github.com
