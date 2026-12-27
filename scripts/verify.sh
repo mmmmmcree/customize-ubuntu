@@ -15,7 +15,7 @@ ok()   { printf '  [PASS] %s\n' "$*"; }
 fail() { printf '  [FAIL] %s\n' "$*" >&2; failures=$((failures + 1)); }
 info() { printf '  [INFO] %s\n' "$*"; }
 
-log "1. Checking installed GNOME ${GNOME_MAJOR} extensions..."
+log "1. Checking installed GNOME ${GNOME_MAJOR} user extensions..."
 while IFS= read -r uuid; do
   dir="${EXT_DIR}/${uuid}"
   if [[ -f "${dir}/metadata.json" ]]; then
@@ -42,6 +42,15 @@ PY
   fi
 done < <(read_extension_uuids)
 
+log "1b. Checking legacy buggy extensions are removed..."
+for legacy_ext in dash2dock-lite@icedman.github.com compiz-alike-magic-lamp-effect@hermes83.github.com; do
+  if [[ ! -d "${EXT_DIR}/${legacy_ext}" ]]; then
+    ok "${legacy_ext} removed"
+  else
+    fail "${legacy_ext} still present in ${EXT_DIR}"
+  fi
+done
+
 log "2. Checking icon theme..."
 cur_icon="$(gsettings get org.gnome.desktop.interface icon-theme)"
 if [[ "${cur_icon}" == "'MacTahoe'" && -f "${HOME}/.local/share/icons/MacTahoe/index.theme" ]]; then
@@ -52,7 +61,7 @@ else
   fail "icon-theme is ${cur_icon} or theme directory missing"
 fi
 
-log "3. Checking desktop / window / keybinding settings..."
+log "3. Checking desktop / window / keybinding / GTK CSS settings..."
 awm="$(gsettings get org.gnome.desktop.wm.keybindings activate-window-menu)"
 if [[ "${awm}" == "@as []" ]]; then
   ok "activate-window-menu cleared (${awm})"
@@ -74,16 +83,53 @@ else
   fail "button-layout expected 'close,minimize,maximize:', got ${bl}"
 fi
 
-log "4. Checking enabled / disabled extensions in dconf..."
-disabled_list="$(dconf read /org/gnome/shell/disabled-extensions || true)"
-enabled_list="$(dconf read /org/gnome/shell/enabled-extensions || true)"
-for ext in ding@rastersoft.com ubuntu-dock@ubuntu.com; do
-  if [[ "${disabled_list}" == *"'${ext}'"* ]]; then
-    ok "${ext} is in disabled-extensions"
+kiwi_swc="$(dconf read /org/gnome/shell/extensions/kiwi/show-window-controls || true)"
+if [[ "${kiwi_swc}" == "false" ]]; then
+  ok "kiwi show-window-controls is false"
+else
+  fail "kiwi show-window-controls expected false, got ${kiwi_swc:-<unset>}"
+fi
+
+for gtk_css in "${HOME}/.config/gtk-3.0/gtk.css" "${HOME}/.config/gtk-4.0/gtk.css"; do
+  if [[ -f "${gtk_css}" ]] && grep -q "hide-titlebar" "${gtk_css}"; then
+    fail "${gtk_css} still references hide-titlebar"
   else
-    fail "${ext} missing from disabled-extensions (${disabled_list})"
+    ok "${gtk_css} does not contain hide-titlebar"
   fi
 done
+
+log "4. Checking always-autohide Dock & Finder dconf settings..."
+for pair in \
+  "/org/gnome/shell/extensions/dash-to-dock/dock-position:'BOTTOM'" \
+  "/org/gnome/shell/extensions/dash-to-dock/extend-height:false" \
+  "/org/gnome/shell/extensions/dash-to-dock/dock-fixed:false" \
+  "/org/gnome/shell/extensions/dash-to-dock/autohide:true" \
+  "/org/gnome/shell/extensions/dash-to-dock/intellihide:false" \
+  "/org/gnome/shell/extensions/hidetopbar/enable-intellihide:false" \
+  "/org/gnome/shell/extensions/hidetopbar/mouse-sensitive:true"; do
+  key="${pair%%:*}"
+  expected="${pair#*:}"
+  actual="$(dconf read "${key}" || true)"
+  if [[ "${actual}" == "${expected}" ]]; then
+    ok "${key} = ${actual}"
+  else
+    fail "${key} expected ${expected}, got ${actual:-<unset>}"
+  fi
+done
+
+log "5. Checking enabled / disabled extensions in dconf..."
+disabled_list="$(dconf read /org/gnome/shell/disabled-extensions || true)"
+enabled_list="$(dconf read /org/gnome/shell/enabled-extensions || true)"
+if [[ "${disabled_list}" == *"'ding@rastersoft.com'"* ]]; then
+  ok "ding@rastersoft.com is in disabled-extensions"
+else
+  fail "ding@rastersoft.com missing from disabled-extensions (${disabled_list})"
+fi
+if [[ "${enabled_list}" == *"'ubuntu-dock@ubuntu.com'"* ]]; then
+  ok "ubuntu-dock@ubuntu.com is in enabled-extensions"
+else
+  fail "ubuntu-dock@ubuntu.com missing from enabled-extensions (${enabled_list})"
+fi
 while IFS= read -r uuid; do
   if [[ "${enabled_list}" == *"'${uuid}'"* ]]; then
     ok "${uuid} is in enabled-extensions"
@@ -92,15 +138,21 @@ while IFS= read -r uuid; do
   fi
 done < <(read_extension_uuids)
 
-log "5. Checking static wallpaper (no dynamic wallpaper)..."
+log "6. Checking static wallpaper (no dynamic wallpaper)..."
 pic="$(gsettings get org.gnome.desktop.background picture-uri)"
 pic_dark="$(gsettings get org.gnome.desktop.background picture-uri-dark)"
 info "picture-uri=${pic}"
 info "picture-uri-dark=${pic_dark}"
 
-log "6. Checking live GNOME Shell registration & status..."
+log "7. Checking live GNOME Shell registration & status..."
 registered="$(gnome-extensions list 2>/dev/null || true)"
 active="$(gnome-extensions list --enabled 2>/dev/null || true)"
+if printf '%s\n' "${active}" | grep -Fxq "ubuntu-dock@ubuntu.com"; then
+  ok "ubuntu-dock@ubuntu.com is active in running GNOME Shell"
+else
+  fail "ubuntu-dock@ubuntu.com is NOT active in running GNOME Shell"
+fi
+
 pending=0
 while IFS= read -r uuid; do
   if printf '%s\n' "${registered}" | grep -Fxq "${uuid}"; then
@@ -116,13 +168,13 @@ while IFS= read -r uuid; do
   fi
 done < <(read_extension_uuids)
 
-log "7. Checking recent GNOME Shell journal logs for extension errors..."
-journal_hits="$(journalctl --user -u org.gnome.Shell@wayland.service --since '5 minutes ago' --no-pager 2>/dev/null | grep -iE "dash2dock|kiwi|blur-my-shell|spotlight|magic-lamp|JS ERROR" || true)"
+log "8. Checking recent GNOME Shell journal logs for JS errors..."
+journal_hits="$(journalctl --user -b -t gnome-shell --since '2 minutes ago' --no-pager 2>/dev/null | grep -i "JS ERROR" || true)"
 if [[ -n "${journal_hits}" ]]; then
-  warn "Recent GNOME Shell log hits:"
-  printf '%s\n' "${journal_hits}"
+  fail "Recent GNOME Shell JS ERROR entries detected:"
+  printf '%s\n' "${journal_hits}" >&2
 else
-  ok "No extension JS errors in recent GNOME Shell logs"
+  ok "No JS ERROR entries in recent GNOME Shell logs"
 fi
 
 if (( pending != 0 )); then

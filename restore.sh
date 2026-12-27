@@ -27,6 +27,9 @@ while IFS= read -r uuid; do
   gnome-extensions disable "${uuid}" >/dev/null 2>&1 || true
 done < <(read_extension_uuids)
 
+dconf reset -f /org/gnome/shell/extensions/dash-to-dock/ || true
+dconf reset -f /org/gnome/shell/extensions/hidetopbar/ || true
+
 gsettings set org.gnome.shell disabled-extensions "@as []"
 gsettings set org.gnome.shell enabled-extensions "@as []"
 gnome-extensions enable ding@rastersoft.com >/dev/null 2>&1 || true
