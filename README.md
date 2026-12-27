@@ -1,6 +1,6 @@
 # customize-ubuntu
 
-用于管理 `slave-ubuntu`（Ubuntu 26.04.1 LTS / GNOME Shell 50.1 / Wayland）macOS 风格桌面美化的纯用户态 Git 仓库（无需 `sudo`）。
+用于管理 `slave-ubuntu`（Ubuntu 26.04.1 LTS / GNOME Shell 50.1 / Wayland）macOS 风格桌面美化的 Git 仓库（仅 Nautilus 一级右键菜单依赖一次性安装官方包 `python3-nautilus`，其余均无需 `sudo`）。
 
 ## 目标效果与组件映射
 
@@ -13,6 +13,7 @@
 | **Alt + 空格 聚焦搜索** | `spotlight@nin` 绑定 `['<Alt>space']`，同时清空冲突的 `activate-window-menu` |
 | **图标主题** | 用户级安装 `MacTahoe`（失败时自动回退至 `WhiteSur`）至 `~/.local/share/icons/` |
 | **静态壁纸** | 保持系统原有静态壁纸，不安装任何动态壁纸组件 |
+| **右键菜单「用 VS Code 打开」** | `python3-nautilus`（一次性系统包）+ `config/nautilus/open-in-vscode.py`（文件、文件夹、目录空白处一级右键菜单）+ 补全 `code.desktop` 的 `MimeType`（支持「打开方式」，不劫持默认文件夹管理器），`nautilus -q` 立即生效 |
 
 > 已移除在 GNOME Shell 50.1 上存在兼容性或抖动问题的 `dash2dock-lite@icedman.github.com`、`compiz-alike-magic-lamp-effect@hermes83.github.com` 与 `magnific-launcher@gilsonf`。
 
@@ -25,16 +26,19 @@ customize-ubuntu/
 ├── restore.sh                   # 从指定备份目录或恢复默认 Ubuntu 设置
 ├── config/
 │   ├── extensions.txt           # GNOME Shell 50 用户级扩展 UUID 清单（6 个）
-│   └── dconf/                   # dash-to-dock、hidetopbar 及各扩展与桌面的声明式配置
+│   ├── dconf/                   # dash-to-dock、hidetopbar 及各扩展与桌面的声明式配置
+│   └── nautilus/
+│       └── open-in-vscode.py    # Nautilus 一级右键菜单「用 VS Code 打开」扩展
 └── scripts/
     ├── lib.sh                   # D-Bus、本地代理探测与公共函数
     ├── install-icons.sh         # 安装 MacTahoe（或 WhiteSur）图标主题
     ├── install-extensions.sh    # 安装扩展（优先复用 cache/，传 --force-download 强制重下）并应用补丁
+    ├── install-nautilus-vscode.sh # 安装 Nautilus VS Code 右键菜单并补全 code.desktop（可选 --install-pkg）
     ├── patch-dash-to-dock.py    # 幂等补丁：全屏时与 Finder 一致地管理 unredirect 与隐藏态
     ├── patch-hidetopbar.py      # 幂等补丁：监听光标位置使顶栏在绝对坐标/轻触下稳定出现
     ├── patch-kiwi-dock-hover.py # 幂等补丁：为 Dock 图标添加圆角毛玻璃悬停高光（静止零抖动）
     ├── apply-dconf.sh           # 加载 dconf、清理旧扩展并启用/禁用扩展
-    └── verify.sh                # 校验安装、补丁语法、schema、GTK CSS、Dock/Finder 与 JS ERROR 日志
+    └── verify.sh                # 校验安装、补丁语法、schema、GTK CSS、Dock/Finder、VS Code 右键菜单与 JS ERROR 日志
 ```
 
 > `cache/` 与 `backups/` 已在 `.gitignore` 中忽略，不会污染 Git 仓库。
@@ -42,8 +46,11 @@ customize-ubuntu/
 ## 常用命令
 
 ```bash
-# 一键应用全部美化（复用本地 cache/ 扩展包，数秒完成）
+# 一键应用全部美化（复用本地 cache/ 扩展包，数秒完成；若未装 python3-nautilus 会提示）
 ./apply.sh
+
+# 首次安装/重装 Nautilus 右键菜单依赖（一次性系统密码确认）并应用
+./scripts/install-nautilus-vscode.sh --install-pkg
 
 # 强制重新从 extensions.gnome.org 下载最新扩展包
 ./scripts/install-extensions.sh --force-download

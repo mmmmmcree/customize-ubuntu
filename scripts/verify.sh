@@ -226,6 +226,119 @@ else
   ok "No JS ERROR entries in recent GNOME Shell logs"
 fi
 
+log "9. Checking Nautilus 'Open with VS Code' integration..."
+if dpkg -s python3-nautilus >/dev/null 2>&1; then
+  ok "python3-nautilus package installed"
+else
+  fail "python3-nautilus package not installed"
+fi
+
+nautilus_ext="${HOME}/.local/share/nautilus-python/extensions/open-in-vscode.py"
+if [[ -f "${nautilus_ext}" ]]; then
+  if python3 -m py_compile "${nautilus_ext}" >/dev/null 2>&1; then
+    ok "open-in-vscode.py installed and passes py_compile"
+  else
+    fail "open-in-vscode.py failed python3 -m py_compile"
+  fi
+  if PATH="/usr/bin:/bin" python3 - "${nautilus_ext}" <<'PY'
+import importlib.util
+import os
+import sys
+from gi.repository import Gio
+
+ext_path = sys.argv[1]
+spec = importlib.util.spec_from_file_location("open_in_vscode", ext_path)
+assert spec is not None and spec.loader is not None
+mod = importlib.util.module_from_spec(spec)
+spec.loader.exec_module(mod)
+
+class FakeFileInfo:
+    def __init__(self, uri: str):
+        self._uri = uri
+        self._loc = Gio.File.new_for_uri(uri)
+
+    def get_location(self):
+        return self._loc
+
+    def get_uri(self):
+        return self._uri
+
+    def get_uri_scheme(self):
+        return self._uri.split(":", 1)[0]
+
+code_bin = mod._find_code_bin()
+assert code_bin and os.path.isfile(code_bin) and os.access(code_bin, os.X_OK), f"Invalid code bin: {code_bin!r}"
+
+ext = mod.OpenInVSCodeExtension()
+home_info = FakeFileInfo(Gio.File.new_for_path(os.path.expanduser("~")).get_uri())
+file_items = ext.get_file_items([home_info])
+bg_items = ext.get_background_items(home_info)
+assert len(file_items) == 1 and isinstance(file_items[0], mod.Nautilus.MenuItem)
+assert file_items[0].props.label == "用 VS Code 打开"
+assert len(bg_items) == 1 and isinstance(bg_items[0], mod.Nautilus.MenuItem)
+assert bg_items[0].props.label == "用 VS Code 打开"
+
+unicode_info = FakeFileInfo(Gio.File.new_for_path("/tmp/测试 空格").get_uri())
+assert mod._get_local_path(unicode_info) == "/tmp/测试 空格"
+
+trash_info = FakeFileInfo("trash:///")
+assert ext.get_file_items([trash_info]) == []
+assert ext.get_background_items(trash_info) == []
+PY
+  then
+    ok "open-in-vscode.py smoke test passed (minimal PATH, file/background/trash)"
+  else
+    fail "open-in-vscode.py smoke test failed"
+  fi
+else
+  fail "missing ${nautilus_ext}"
+fi
+
+code_desktop="${HOME}/.local/share/applications/code.desktop"
+if [[ -f "${code_desktop}" ]]; then
+  if command -v desktop-file-validate >/dev/null 2>&1; then
+    if desktop-file-validate "${code_desktop}" >/dev/null 2>&1; then
+      ok "code.desktop passes desktop-file-validate"
+    else
+      fail "code.desktop failed desktop-file-validate"
+    fi
+  else
+    info "desktop-file-validate not installed; skipped validation"
+  fi
+  if python3 - "${code_desktop}" <<'PY'
+import pathlib, sys
+text = pathlib.Path(sys.argv[1]).read_text(encoding="utf-8")
+mimes = set()
+in_entry = False
+for line in text.splitlines():
+    s = line.strip()
+    if s.startswith("[") and s.endswith("]"):
+        in_entry = s == "[Desktop Entry]"
+        continue
+    if in_entry and s.startswith("MimeType="):
+        mimes.update(p.strip() for p in s.split("=", 1)[1].split(";") if p.strip())
+sys.exit(0 if {"inode/directory", "text/plain"}.issubset(mimes) else 1)
+PY
+  then
+    ok "code.desktop MimeType includes inode/directory and text/plain"
+  else
+    fail "code.desktop MimeType missing inode/directory or text/plain"
+  fi
+else
+  fail "missing ${code_desktop}"
+fi
+
+if command -v xdg-mime >/dev/null 2>&1; then
+  dir_handler="$(xdg-mime query default inode/directory 2>/dev/null || true)"
+  if [[ "${dir_handler}" == "org.gnome.Nautilus.desktop" ]]; then
+    ok "default handler for inode/directory is ${dir_handler}"
+  else
+    fail "default handler for inode/directory expected org.gnome.Nautilus.desktop, got ${dir_handler:-<unset>}"
+  fi
+else
+  info "xdg-mime not installed; skipped inode/directory default check"
+fi
+
 if (( pending != 0 )); then
   warn "One or more extensions are pending Wayland logout/re-login to become active."
 fi

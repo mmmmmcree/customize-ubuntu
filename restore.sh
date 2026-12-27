@@ -39,4 +39,9 @@ gsettings set org.gnome.desktop.wm.keybindings activate-window-menu "['<Alt>spac
 gsettings set org.gnome.desktop.wm.preferences button-layout 'appmenu:close'
 gsettings set org.gnome.desktop.interface icon-theme 'Yaru'
 
+rm -f "${HOME}/.local/share/nautilus-python/extensions/open-in-vscode.py"
+if command -v nautilus >/dev/null 2>&1; then
+  nautilus -q >/dev/null 2>&1 || true
+fi
+
 log "Clean Ubuntu defaults restored. Log out and back in if needed."
