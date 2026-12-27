@@ -51,6 +51,23 @@ for legacy_ext in dash2dock-lite@icedman.github.com compiz-alike-magic-lamp-effe
   fi
 done
 
+log "1c. Checking hidetopbar top-edge hover patch..."
+htb_pvm="${EXT_DIR}/hidetopbar@mathieu.bidon.ca/panelVisibilityManager.js"
+if [[ -f "${htb_pvm}" ]] && grep -q "customize-ubuntu: edge-hover" "${htb_pvm}"; then
+  ok "hidetopbar edge-hover patch marker present"
+  if command -v node >/dev/null 2>&1; then
+    if node --input-type=module --check < "${htb_pvm}" >/dev/null 2>&1; then
+      ok "hidetopbar panelVisibilityManager.js syntax valid"
+    else
+      fail "hidetopbar panelVisibilityManager.js syntax check failed"
+    fi
+  else
+    info "node not installed; skipped JS syntax check"
+  fi
+else
+  fail "hidetopbar edge-hover patch missing in ${htb_pvm}"
+fi
+
 log "2. Checking icon theme..."
 cur_icon="$(gsettings get org.gnome.desktop.interface icon-theme)"
 if [[ "${cur_icon}" == "'MacTahoe'" && -f "${HOME}/.local/share/icons/MacTahoe/index.theme" ]]; then
@@ -98,15 +115,21 @@ for gtk_css in "${HOME}/.config/gtk-3.0/gtk.css" "${HOME}/.config/gtk-4.0/gtk.cs
   fi
 done
 
-log "4. Checking always-autohide Dock & Finder dconf settings..."
+log "4. Checking Dock, Finder & magnification dconf settings..."
 for pair in \
   "/org/gnome/shell/extensions/dash-to-dock/dock-position:'BOTTOM'" \
   "/org/gnome/shell/extensions/dash-to-dock/extend-height:false" \
   "/org/gnome/shell/extensions/dash-to-dock/dock-fixed:false" \
   "/org/gnome/shell/extensions/dash-to-dock/autohide:true" \
   "/org/gnome/shell/extensions/dash-to-dock/intellihide:false" \
+  "/org/gnome/shell/extensions/dash-to-dock/show-mounts:false" \
+  "/org/gnome/shell/extensions/dash-to-dock/click-action:'focus-minimize-or-previews'" \
+  "/org/gnome/shell/extensions/dash-to-dock/middle-click-action:'launch'" \
+  "/org/gnome/shell/extensions/dash-to-dock/scroll-action:'cycle-windows'" \
   "/org/gnome/shell/extensions/hidetopbar/enable-intellihide:false" \
-  "/org/gnome/shell/extensions/hidetopbar/mouse-sensitive:true"; do
+  "/org/gnome/shell/extensions/hidetopbar/mouse-sensitive:true" \
+  "/org/gnome/shell/extensions/hidetopbar/pressure-threshold:0" \
+  "/org/gnome/shell/extensions/magnific-launcher/zoom-pixels:10"; do
   key="${pair%%:*}"
   expected="${pair#*:}"
   actual="$(dconf read "${key}" || true)"

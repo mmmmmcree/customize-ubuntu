@@ -43,6 +43,7 @@ load_ini "/org/gnome/shell/extensions/kiwimenu/" "${DCONF_DIR}/kiwimenu.ini"
 load_ini "/org/gnome/shell/extensions/blur-my-shell/" "${DCONF_DIR}/blur-my-shell.ini"
 load_ini "/org/gnome/shell/extensions/spotlight/" "${DCONF_DIR}/spotlight.ini"
 load_ini "/org/gnome/shell/extensions/hidetopbar/" "${DCONF_DIR}/hidetopbar.ini"
+load_ini "/org/gnome/shell/extensions/magnific-launcher/" "${DCONF_DIR}/magnific-launcher.ini"
 
 # If MacTahoe is unavailable and WhiteSur fallback is installed, switch icon-theme accordingly.
 if [[ ! -f "${HOME}/.local/share/icons/MacTahoe/index.theme" && -f "${HOME}/.local/share/icons/WhiteSur/index.theme" ]]; then

@@ -8,6 +8,11 @@ source "${SCRIPT_DIR}/lib.sh"
 setup_dbus
 setup_proxy
 
+FORCE_DOWNLOAD=0
+if [[ "${1:-}" == "--force-download" ]]; then
+  FORCE_DOWNLOAD=1
+fi
+
 GNOME_MAJOR="$(gnome_major_version)"
 log "Detected GNOME Shell major version: ${GNOME_MAJOR}"
 
@@ -17,9 +22,12 @@ mkdir -p "${CACHE_DIR}" "${EXT_DIR}"
 
 failed=0
 while IFS= read -r uuid; do
-  log "Fetching metadata for ${uuid} (GNOME ${GNOME_MAJOR})..."
   zip_path="${CACHE_DIR}/${uuid}.shell-extension.zip"
-  if ! python3 - "${uuid}" "${GNOME_MAJOR}" "${zip_path}" <<'PY'
+  if (( FORCE_DOWNLOAD == 0 )) && [[ -s "${zip_path}" ]]; then
+    log "Using cached archive for ${uuid}: ${zip_path}"
+  else
+    log "Fetching metadata for ${uuid} (GNOME ${GNOME_MAJOR})..."
+    if ! python3 - "${uuid}" "${GNOME_MAJOR}" "${zip_path}" <<'PY'
 import json
 import sys
 import urllib.parse
@@ -46,10 +54,11 @@ with open(dest, "wb") as f:
     f.write(data)
 print(f"[customize-ubuntu] Saved {len(data)} bytes -> {dest}")
 PY
-  then
-    err "Failed to download ${uuid}"
-    failed=1
-    continue
+    then
+      err "Failed to download ${uuid}"
+      failed=1
+      continue
+    fi
   fi
 
   log "Installing ${uuid}..."
@@ -76,5 +85,8 @@ if (( failed != 0 )); then
   err "One or more extensions failed to install."
   exit 1
 fi
+
+log "Applying hidetopbar top-edge hover patch..."
+python3 "${SCRIPT_DIR}/patch-hidetopbar.py"
 
 log "All extensions installed successfully."
