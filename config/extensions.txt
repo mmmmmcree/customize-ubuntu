@@ -1,5 +1,5 @@
 # GNOME Shell 50 macOS-style user extensions
-# (MyDock uses Ubuntu 26.04's native ubuntu-dock@ubuntu.com + Kiwi Dock enhancements + Magnific Launcher)
+# (MyDock uses Ubuntu 26.04's native ubuntu-dock@ubuntu.com + Kiwi Dock enhancements & glass hover highlight)
 # 1. MyFinder top bar: active window title/icon, right-side clock, Dock styling/blur/downloads/minimized thumbnails
 kiwi@kemma
 # 2. MyFinder top-left Apple-style quick menu
@@ -10,5 +10,3 @@ blur-my-shell@aunetx
 spotlight@nin
 # 5. Always-autohide top bar (Finder), reveal reliably on top-edge hover
 hidetopbar@mathieu.bidon.ca
-# 6. Gentle macOS-like hover magnification wave on Ubuntu Dock icons (zero jitter)
-magnific-launcher@gilsonf

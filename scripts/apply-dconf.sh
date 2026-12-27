@@ -21,7 +21,7 @@ load_ini() {
 }
 
 # Remove legacy incompatible extensions if still present
-for legacy_ext in dash2dock-lite@icedman.github.com compiz-alike-magic-lamp-effect@hermes83.github.com; do
+for legacy_ext in dash2dock-lite@icedman.github.com compiz-alike-magic-lamp-effect@hermes83.github.com magnific-launcher@gilsonf; do
   if [[ -d "${HOME}/.local/share/gnome-shell/extensions/${legacy_ext}" ]]; then
     log "Disabling and removing legacy extension ${legacy_ext}..."
     gnome-extensions disable "${legacy_ext}" >/dev/null 2>&1 || true
@@ -43,7 +43,6 @@ load_ini "/org/gnome/shell/extensions/kiwimenu/" "${DCONF_DIR}/kiwimenu.ini"
 load_ini "/org/gnome/shell/extensions/blur-my-shell/" "${DCONF_DIR}/blur-my-shell.ini"
 load_ini "/org/gnome/shell/extensions/spotlight/" "${DCONF_DIR}/spotlight.ini"
 load_ini "/org/gnome/shell/extensions/hidetopbar/" "${DCONF_DIR}/hidetopbar.ini"
-load_ini "/org/gnome/shell/extensions/magnific-launcher/" "${DCONF_DIR}/magnific-launcher.ini"
 
 # If MacTahoe is unavailable and WhiteSur fallback is installed, switch icon-theme accordingly.
 if [[ ! -f "${HOME}/.local/share/icons/MacTahoe/index.theme" && -f "${HOME}/.local/share/icons/WhiteSur/index.theme" ]]; then

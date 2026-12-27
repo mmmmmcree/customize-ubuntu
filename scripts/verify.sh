@@ -43,7 +43,7 @@ PY
 done < <(read_extension_uuids)
 
 log "1b. Checking legacy buggy extensions are removed..."
-for legacy_ext in dash2dock-lite@icedman.github.com compiz-alike-magic-lamp-effect@hermes83.github.com; do
+for legacy_ext in dash2dock-lite@icedman.github.com compiz-alike-magic-lamp-effect@hermes83.github.com magnific-launcher@gilsonf; do
   if [[ ! -d "${EXT_DIR}/${legacy_ext}" ]]; then
     ok "${legacy_ext} removed"
   else
@@ -68,21 +68,12 @@ else
   fail "hidetopbar edge-hover patch missing in ${htb_pvm}"
 fi
 
-log "1d. Checking magnific-launcher smooth-wave patch..."
-ml_ext="${EXT_DIR}/magnific-launcher@gilsonf/extension.js"
-if [[ -f "${ml_ext}" ]] && grep -q "customize-ubuntu: smooth-wave" "${ml_ext}"; then
-  ok "magnific-launcher smooth-wave patch marker present"
-  if command -v node >/dev/null 2>&1; then
-    if node --input-type=module --check < "${ml_ext}" >/dev/null 2>&1; then
-      ok "magnific-launcher extension.js syntax valid"
-    else
-      fail "magnific-launcher extension.js syntax check failed"
-    fi
-  else
-    info "node not installed; skipped JS syntax check"
-  fi
+log "1d. Checking kiwi dock glass hover highlight patch..."
+kiwi_css="${EXT_DIR}/kiwi@kemma/stylesheet.css"
+if [[ -f "${kiwi_css}" ]] && grep -q "customize-ubuntu: dock-hover-highlight" "${kiwi_css}"; then
+  ok "kiwi dock hover highlight patch marker present"
 else
-  fail "magnific-launcher smooth-wave patch missing in ${ml_ext}"
+  fail "kiwi dock hover highlight patch missing in ${kiwi_css}"
 fi
 
 log "2. Checking icon theme..."
@@ -132,7 +123,7 @@ for gtk_css in "${HOME}/.config/gtk-3.0/gtk.css" "${HOME}/.config/gtk-4.0/gtk.cs
   fi
 done
 
-log "4. Checking Dock, Finder & magnification dconf settings..."
+log "4. Checking Dock & Finder dconf settings..."
 for pair in \
   "/org/gnome/shell/extensions/dash-to-dock/dock-position:'BOTTOM'" \
   "/org/gnome/shell/extensions/dash-to-dock/extend-height:false" \
@@ -145,8 +136,7 @@ for pair in \
   "/org/gnome/shell/extensions/dash-to-dock/scroll-action:'cycle-windows'" \
   "/org/gnome/shell/extensions/hidetopbar/enable-intellihide:false" \
   "/org/gnome/shell/extensions/hidetopbar/mouse-sensitive:true" \
-  "/org/gnome/shell/extensions/hidetopbar/pressure-threshold:0" \
-  "/org/gnome/shell/extensions/magnific-launcher/zoom-pixels:8"; do
+  "/org/gnome/shell/extensions/hidetopbar/pressure-threshold:0"; do
   key="${pair%%:*}"
   expected="${pair#*:}"
   actual="$(dconf read "${key}" || true)"
